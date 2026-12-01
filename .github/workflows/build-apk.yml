@@ -3,24 +3,33 @@ name: Construire l'APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
+      - principal
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Cloner le dépôt
+        uses: actions/checkout@v4
 
-      - name: Compiler avec Buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
+      - name: Configurer Python
+        uses: actions/setup-python@v5
         with:
-          command: buildozer android debug
-          buildozer_version: stable
+          python-version: '3.11'
 
-      - name: Publier l'APK
+      - name: Installer les dépendances système et Buildozer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          pip install --upgrade pip wheel setuptools cython==0.29.36 buildozer
+
+      - name: Compiler l'APK debug
+        run: buildozer android debug
+
+      - name: Publier l'APK en Artifact
         uses: actions/upload-artifact@v4
         with:
           name: apk-ma-communaute
-          path: ${{ steps.buildozer.outputs.filename }}
-
+          path: bin/*.apk
